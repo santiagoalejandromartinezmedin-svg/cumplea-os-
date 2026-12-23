@@ -33,7 +33,7 @@
       <button id="btn-blow" class="pill" type="button">Soplar velas</button>
     </div>
     <div>
-      <button id="btn-name" class="pill" type="button">Festejado</button>
+      <button id="btn-date" class="pill" type="button">Fecha</button>
       <button id="btn-create" class="pill gold" type="button">＋ Crea el tuyo</button>
       <button id="btn-link" class="pill" type="button">Link</button>
     </div>
@@ -48,12 +48,14 @@
     <button data-cam="party">Globos</button>
   </div>
 
-  <div id="m-name" class="modal">
+  <div id="m-date" class="modal">
     <div class="card">
-      <h3 style="margin:0 0 6px;color:#f2c14e">Tu Cumpleaños 3D</h3>
-      <label style="font-size:12px">Nombre del festejado<input id="in-owner" placeholder="Ej. Santiago"></label>
-      <label style="display:block;font-size:12px;margin-top:8px">Fecha de cumpleaños (MM-DD)<input id="in-bday" placeholder="01-06" value="05-15"></label>
-      <button id="save-owner" class="btn" type="button">Guardar y entrar</button>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong style="color:#f2c14e">Fecha de cumpleaños</strong>
+        <button id="x-date" type="button" style="border:none;background:#26314d;color:#fff;border-radius:8px;width:28px;height:28px">✕</button>
+      </div>
+      <label style="display:block;font-size:12px;margin-top:10px">Mes y día (MM-DD)<input id="in-bday" placeholder="05-15" value="05-15"></label>
+      <button id="save-date" class="btn" type="button">Guardar fecha</button>
     </div>
   </div>
 
@@ -64,8 +66,8 @@
         <button id="x-gift" type="button" style="border:none;background:#26314d;color:#fff;border-radius:8px;width:28px;height:28px">✕</button>
       </div>
       <div class="row2" style="margin-top:8px">
-        <label style="font-size:12px">De<input id="g-from"></label>
-        <label style="font-size:12px">Para<input id="g-to"></label>
+        <label style="font-size:12px">De<input id="g-from" placeholder="Anónimo"></label>
+        <label style="font-size:12px">Para<input id="g-to" placeholder="Festejado"></label>
       </div>
       <label style="display:block;font-size:12px;margin-top:8px">Título<input id="g-title" placeholder="Ej. Un gran año"></label>
       <label style="display:block;font-size:12px;margin-top:8px">Mensaje<textarea id="g-msg" rows="3" placeholder="Tu dedicatoria..."></textarea></label>
@@ -109,19 +111,21 @@
         return JSON.parse(new TextDecoder().decode(arr));
       } catch { return null; }
     };
+
     const writeState = (st) => {
-      const bytes = new TextEncoder().encode(JSON.stringify(st));
+      const { owner, ...safeState } = st || {};
+      const bytes = new TextEncoder().encode(JSON.stringify(safeState));
       let s=''; for (let i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]);
       location.hash = '#s=' + btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
     };
 
     let state = readState() || {
-      owner: localStorage.getItem('bd_owner') || '',
       bday: localStorage.getItem('bd_date') || '05-15',
       gifts: [
-        { id:'g1', de:'Familia', para:'Tú', titulo:'Felicidades', mensaje:'Que este año venga lleno de salud y logros.', box:'#e05a47', rib:'#f2c14e', aura:'#7be0ff' }
+        { id:'g1', de:'Invitado', para:'Festejado', titulo:'Felicidades', mensaje:'Que este año venga lleno de salud y logros.', box:'#e05a47', rib:'#f2c14e', aura:'#7be0ff' }
       ]
     };
+    delete state.owner;
 
     const nextBday = (mmdd) => {
       const [mm, dd] = (mmdd || '05-15').split('-').map(Number);
@@ -141,7 +145,7 @@
 
     const cdEl = document.getElementById('countdown');
     const tickCd = () => {
-      if (isUnlocked()) { cdEl.textContent = `¡Feliz cumpleaños, ${state.owner || 'festejado'}! Regalos listos`; return; }
+      if (isUnlocked()) { cdEl.textContent = '¡Feliz cumpleaños! Regalos listos'; return; }
       const diff = Math.max(0, nextBday(state.bday) - Date.now());
       const s = Math.floor(diff/1000);
       cdEl.textContent = `Regalos (${state.bday}) · ${Math.floor(s/86400)}d ${Math.floor((s%86400)/3600)}h ${Math.floor((s%3600)/60)}m ${s%60}s`;
@@ -206,31 +210,22 @@
     };
     rebuildGifts();
 
-    const syncNameBtn = () => {
-      document.getElementById('btn-name').textContent = state.owner ? `Cumple: ${state.owner}` : 'Festejado';
-      document.title = state.owner ? `Cumpleaños de ${state.owner}` : 'Cumpleaños 3D';
-    };
-    syncNameBtn();
-
-    const mName = document.getElementById('m-name');
-    const openName = () => {
-      document.getElementById('in-owner').value = state.owner || '';
+    const mDate = document.getElementById('m-date');
+    document.getElementById('btn-date').onclick = () => {
       document.getElementById('in-bday').value = state.bday || '05-15';
-      mName.classList.add('show');
+      mDate.classList.add('show');
     };
-    if (!state.owner) openName();
-    document.getElementById('btn-name').onclick = openName;
-    document.getElementById('save-owner').onclick = () => {
-      state.owner = (document.getElementById('in-owner').value || 'Festejado').trim();
+    document.getElementById('x-date').onclick = () => mDate.classList.remove('show');
+    document.getElementById('save-date').onclick = () => {
       state.bday = (document.getElementById('in-bday').value || '05-15').trim();
-      localStorage.setItem('bd_owner', state.owner);
       localStorage.setItem('bd_date', state.bday);
-      writeState(state); mName.classList.remove('show'); syncNameBtn(); tickCd();
+      writeState(state); mDate.classList.remove('show'); tickCd();
     };
 
     const mGift = document.getElementById('m-gift');
     document.getElementById('btn-create').onclick = () => {
-      document.getElementById('g-to').value = state.owner || '';
+      document.getElementById('g-from').value = '';
+      document.getElementById('g-to').value = '';
       mGift.classList.add('show');
     };
     document.getElementById('x-gift').onclick = () => mGift.classList.remove('show');
@@ -238,7 +233,7 @@
       state.gifts.push({
         id:'g'+Date.now(),
         de:(document.getElementById('g-from').value||'Anónimo').trim(),
-        para:(document.getElementById('g-to').value||state.owner||'Tú').trim(),
+        para:(document.getElementById('g-to').value||'Festejado').trim(),
         titulo:(document.getElementById('g-title').value||'Regalo').trim(),
         mensaje:(document.getElementById('g-msg').value||'¡Felicidades!').trim(),
         box:document.getElementById('g-box').value,
@@ -248,8 +243,10 @@
       writeState(state); rebuildGifts(); mGift.classList.remove('show'); toast('Regalo agregado');
     };
     document.getElementById('new-party').onclick = () => {
-      state = { owner:'', bday:'05-15', gifts:[] };
-      writeState(state); rebuildGifts(); mGift.classList.remove('show'); openName();
+      localStorage.removeItem('bd_owner');
+      state = { bday:'05-15', gifts:[] };
+      writeState(state); rebuildGifts(); mGift.classList.remove('show');
+      mDate.classList.add('show');
     };
 
     document.getElementById('btn-link').onclick = async () => {
@@ -318,80 +315,3 @@
   </script>
 </body>
 </html>
-<script>
-(() => {
-  const writeState = (st) => {
-    const { owner, ...safeState } = st || {};
-    const bytes = new TextEncoder().encode(JSON.stringify(safeState));
-    let s = '';
-    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-    location.hash = '#s=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  };
-
-  let state = readState() || {
-    bday: localStorage.getItem('bd_date') || '05-15',
-    gifts: [
-      { id:'g1', de:'Invitado', para:'Festejado', titulo:'Felicidades', mensaje:'Que este año venga lleno de salud y logros.', box:'#e05a47', rib:'#f2c14e', aura:'#7be0ff' }
-    ]
-  };
-  delete state.owner;
-
-  const syncNameBtn = () => {
-    document.getElementById('btn-name').textContent = 'Festejado';
-    document.title = 'Cumpleaños 3D';
-  };
-  syncNameBtn();
-
-  const mName = document.getElementById('m-name');
-  const openName = () => {
-    document.getElementById('in-owner').value = '';
-    document.getElementById('in-bday').value = state.bday || '05-15';
-    mName.classList.add('show');
-  };
-  document.getElementById('btn-name').onclick = openName;
-
-  document.getElementById('save-owner').onclick = () => {
-    state.bday = (document.getElementById('in-bday').value || '05-15').trim();
-    localStorage.setItem('bd_date', state.bday);
-    delete state.owner;
-    writeState(state);
-    mName.classList.remove('show');
-    syncNameBtn();
-    tickCd();
-  };
-
-  const mGift = document.getElementById('m-gift');
-  document.getElementById('btn-create').onclick = () => {
-    document.getElementById('g-from').value = '';
-    document.getElementById('g-to').value = '';
-    mGift.classList.add('show');
-  };
-
-  document.getElementById('save-gift').onclick = () => {
-    state.gifts.push({
-      id:'g'+Date.now(),
-      de:(document.getElementById('g-from').value||'Anónimo').trim(),
-      para:(document.getElementById('g-to').value||'Festejado').trim(),
-      titulo:(document.getElementById('g-title').value||'Regalo').trim(),
-      mensaje:(document.getElementById('g-msg').value||'¡Felicidades!').trim(),
-      box:document.getElementById('g-box').value,
-      rib:document.getElementById('g-rib').value,
-      aura:document.getElementById('g-aura').value
-    });
-    delete state.owner;
-    writeState(state);
-    rebuildGifts();
-    mGift.classList.remove('show');
-    toast('Regalo agregado');
-  };
-
-  document.getElementById('new-party').onclick = () => {
-    localStorage.removeItem('bd_owner');
-    state = { bday:'05-15', gifts:[] };
-    writeState(state);
-    rebuildGifts();
-    mGift.classList.remove('show');
-    openName();
-  };
-})();
-</script>
