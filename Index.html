@@ -318,3 +318,80 @@
   </script>
 </body>
 </html>
+<script>
+(() => {
+  const writeState = (st) => {
+    const { owner, ...safeState } = st || {};
+    const bytes = new TextEncoder().encode(JSON.stringify(safeState));
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    location.hash = '#s=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+
+  let state = readState() || {
+    bday: localStorage.getItem('bd_date') || '05-15',
+    gifts: [
+      { id:'g1', de:'Invitado', para:'Festejado', titulo:'Felicidades', mensaje:'Que este año venga lleno de salud y logros.', box:'#e05a47', rib:'#f2c14e', aura:'#7be0ff' }
+    ]
+  };
+  delete state.owner;
+
+  const syncNameBtn = () => {
+    document.getElementById('btn-name').textContent = 'Festejado';
+    document.title = 'Cumpleaños 3D';
+  };
+  syncNameBtn();
+
+  const mName = document.getElementById('m-name');
+  const openName = () => {
+    document.getElementById('in-owner').value = '';
+    document.getElementById('in-bday').value = state.bday || '05-15';
+    mName.classList.add('show');
+  };
+  document.getElementById('btn-name').onclick = openName;
+
+  document.getElementById('save-owner').onclick = () => {
+    state.bday = (document.getElementById('in-bday').value || '05-15').trim();
+    localStorage.setItem('bd_date', state.bday);
+    delete state.owner;
+    writeState(state);
+    mName.classList.remove('show');
+    syncNameBtn();
+    tickCd();
+  };
+
+  const mGift = document.getElementById('m-gift');
+  document.getElementById('btn-create').onclick = () => {
+    document.getElementById('g-from').value = '';
+    document.getElementById('g-to').value = '';
+    mGift.classList.add('show');
+  };
+
+  document.getElementById('save-gift').onclick = () => {
+    state.gifts.push({
+      id:'g'+Date.now(),
+      de:(document.getElementById('g-from').value||'Anónimo').trim(),
+      para:(document.getElementById('g-to').value||'Festejado').trim(),
+      titulo:(document.getElementById('g-title').value||'Regalo').trim(),
+      mensaje:(document.getElementById('g-msg').value||'¡Felicidades!').trim(),
+      box:document.getElementById('g-box').value,
+      rib:document.getElementById('g-rib').value,
+      aura:document.getElementById('g-aura').value
+    });
+    delete state.owner;
+    writeState(state);
+    rebuildGifts();
+    mGift.classList.remove('show');
+    toast('Regalo agregado');
+  };
+
+  document.getElementById('new-party').onclick = () => {
+    localStorage.removeItem('bd_owner');
+    state = { bday:'05-15', gifts:[] };
+    writeState(state);
+    rebuildGifts();
+    mGift.classList.remove('show');
+    openName();
+  };
+})();
+</script>
